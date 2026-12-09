@@ -8,7 +8,11 @@ export class MdnsDiscoveryService {
 
   public start(): void {
     try {
-      this.bonjour = new Bonjour();
+      this.bonjour = new Bonjour({}, (err: unknown) => {
+        this.available = false;
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn('[mDNS] multicast unavailable in this environment:', msg);
+      });
       this.available = true;
       this.scanOnce(2500).catch(() => {
         // Ignore startup scan errors in isolated containers

@@ -136,17 +136,34 @@ export class WamDatabase {
   public readonly db: Database.Database;
 
   constructor(dbPath: string) {
-    if (dbPath !== ':memory:') {
-      const dir = path.dirname(path.resolve(dbPath));
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-    }
-    this.db = new Database(dbPath);
+    this.db = this.openDatabaseWithFallback(dbPath);
     this.db.pragma('journal_mode = WAL');
     this.db.pragma('foreign_keys = ON');
     this.runMigrations();
     this.seedDefaults();
+  }
+
+  private openDatabaseWithFallback(dbPath: string): Database.Database {
+    const candidates =
+      dbPath === ':memory:'
+        ? [':memory:']
+        : [dbPath, '/tmp/wam.db', ':memory:'];
+
+    for (const candidate of candidates) {
+      try {
+        if (candidate !== ':memory:') {
+          const dir = path.dirname(path.resolve(candidate));
+          if (!fs.existsSync(dir)) {
+            fs.mkdirSync(dir, { recursive: true });
+          }
+        }
+        return new Database(candidate);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`[SQLite] Unable to open ${candidate}: ${msg}`);
+      }
+    }
+    return new Database(':memory:');
   }
 
   private runMigrations(): void {
@@ -201,8 +218,10 @@ export class WamDatabase {
 
     const netRow = this.db.prepare('SELECT id FROM network_settings WHERE id = 1').get();
     if (!netRow) {
-      const audioPort = Number(process.env.WAM_UDP_AUDIO_PORT || 5004);
-      const telemetryPort = Number(process.env.WAM_UDP_TELEMETRY_PORT || 5005);
+      const rawAudioPort = Number(process.env.WAM_UDP_AUDIO_PORT);
+      const rawTelemetryPort = Number(process.env.WAM_UDP_TELEMETRY_PORT);
+      const audioPort = Number.isInteger(rawAudioPort) && rawAudioPort >= 1024 && rawAudioPort <= 65535 ? rawAudioPort : 5004;
+      const telemetryPort = Number.isInteger(rawTelemetryPort) && rawTelemetryPort >= 1024 && rawTelemetryPort <= 65535 ? rawTelemetryPort : 5005;
       const hostIp = process.env.WAM_HOST_IP || '0.0.0.0';
       this.db
         .prepare(
