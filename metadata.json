@@ -1,0 +1,6 @@
+{
+  "name": "Wi-Fi Audio Manager (WAM V1.0)",
+  "description": "Control and audio routing console for ESP32-S3 wireless microphones and wireless speakers over Wi-Fi and UDP PCM16.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,23 @@
+services:
+  wam-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wam-v1-server
+    restart: unless-stopped
+    # Host network mode is recommended on Linux/ThinkPad X250 so mDNS (UDP 5353),
+    # UDP multicast, and ESP32-S3 UDP audio (5004/5005) traverse the LAN directly.
+    network_mode: host
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - WAM_DB_PATH=/app/data/wam.db
+      - WAM_UDP_AUDIO_PORT=5004
+      - WAM_UDP_TELEMETRY_PORT=5005
+    volumes:
+      - wam_sqlite_data:/app/data
+
+volumes:
+  wam_sqlite_data:
